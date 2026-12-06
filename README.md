@@ -77,7 +77,8 @@ known field becomes one child per item, with the head in the singular (`nodes` â
 
 ## Status and install
 
-Version 0.x: the notation may still change before 1.0, while the agent benchmark measures it. The package isn't on npm
+Version 0.x: the notation may still change before 1.0, while the agent benchmark measures it. Releases are automatic:
+a merge to `main` that changes the version in `package.json` creates the `vX.Y.Z` tag and the GitHub Release. The package isn't on npm
 yet; install it from git, pinned to a tag:
 
 ```sh

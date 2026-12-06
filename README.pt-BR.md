@@ -77,7 +77,8 @@ vira `<campo>: <tipo>`; objeto grande vira filho, e o resto vai na linha como `c
 
 ## Estado e instalação
 
-Versão 0.x: a notação ainda pode mudar antes da 1.0, enquanto a bancada de agentes a mede. O pacote ainda não está no
+Versão 0.x: a notação ainda pode mudar antes da 1.0, enquanto a bancada de agentes a mede. A versão sai sozinha: um
+merge na `main` que muda a versão do `package.json` cria a tag `vX.Y.Z` e a GitHub Release. O pacote ainda não está no
 npm; instale do git, preso a uma tag:
 
 ```sh
