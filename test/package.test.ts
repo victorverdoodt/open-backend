@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import * as ob from '@vvpost/open-backend'
-import { setLocale } from '@vvpost/core/i18n'
-import coreEn from '@vvpost/core/i18n-en'
+import * as ob from '../src/index'
 
-/** O pacote @vvpost/open-backend (packages/open-backend): a entrada única e as mensagens de erro pelo t() do motor. */
+/** A entrada única do pacote e as mensagens de erro (em português, ou pelo tradutor registrado). */
 describe('@vvpost/open-backend', () => {
-  afterEach(() => setLocale('pt-BR', null))
+  afterEach(() => ob.setTranslator((key, vars) => key.replace(/(?<!\{)\{(\w+)\}(?!\})/g, (m, k: string) => (vars?.[k] === undefined ? m : String(vars[k])))))
 
   it('a entrada do pacote lê e escreve a notação, o documento e os tipos', () => {
     const texto = 'openbackend 0 loja\n\nschema Pedido {id: string, total: number>=0}\n'
@@ -16,12 +14,13 @@ describe('@vvpost/open-backend', () => {
     expect(ob.fromOpenApi({ openapi: '3.0.0', paths: {} }, 'api').connectors[0]?.id).toBe('api')
   })
 
-  it('sem o VVPost, a mensagem sai em português com as variáveis trocadas', () => {
+  it('sem tradutor, a mensagem sai em português com as variáveis trocadas', () => {
     expect(() => ob.parseOpenBackend('openbackend 9 loja\n')).toThrow('versão 9 não suportada (esta lê a 0)')
   })
 
-  it('no VVPost, a mensagem segue o idioma do motor', () => {
-    setLocale('en', coreEn)
+  it('com um tradutor registrado, a mensagem segue o idioma dele', () => {
+    const en: Record<string, string> = { 'versão {v} não suportada (esta lê a {ob})': "version {v} isn't supported (this one reads {ob})" }
+    ob.setTranslator((key, vars) => (en[key] ?? key).replace(/\{(\w+)\}/g, (m, k: string) => String(vars?.[k] ?? m)))
     expect(() => ob.parseOpenBackend('openbackend 9 loja\n')).toThrow("version 9 isn't supported (this one reads 0)")
   })
 })

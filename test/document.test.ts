@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { canonical, emitObDocument, parseObDocument, type ObDocument } from '@vvpost/open-backend/document'
-import { ObSyntaxError } from '@vvpost/open-backend/notation'
+import { parse } from 'yaml'
+import { canonical, emitObDocument, parseObDocument, type ObDocument } from '../src/document'
+import { ObSyntaxError } from '../src/notation'
 
 const rt = (value: Record<string, unknown>, kind = 'flow') => {
   const text = emitObDocument({ name: 'teste', roots: [{ kind, value }] })
@@ -77,35 +78,24 @@ describe('Open Backend v1: documento genérico sem perda', () => {
     expect(parseObDocument(emitObDocument(doc))).toEqual(doc)
   })
 
-  it('todo JSON de projeto do repositório (bench, exemplos e testes) faz a ida e volta sem perda e fica menor', () => {
-    const files: string[] = []
-    const walk = (d: string) => {
-      for (const e of readdirSync(d)) {
-        if (e === 'node_modules' || e === 'resultados') continue
-        const p = join(d, e)
-        if (statSync(p).isDirectory()) walk(p)
-        else if (/(\.flow\.vvpost|\.env|\.schema)\.json$|^vvpost\.[\w-]+\.json$/.test(e)) files.push(p)
-      }
+  it('os OpenAPI de exemplo (a spec inteira, cada caminho e cada schema) fazem a ida e volta sem perda e ficam menores', () => {
+    const dir = join(__dirname, 'fixtures', 'openapi')
+    const values: Record<string, unknown>[] = []
+    for (const f of readdirSync(dir).filter((e) => e.endsWith('.yaml'))) {
+      const spec = parse(readFileSync(join(dir, f), 'utf8')) as { paths?: Record<string, Record<string, unknown>>; components?: { schemas?: Record<string, Record<string, unknown>> } }
+      values.push(spec as Record<string, unknown>, ...Object.values(spec.paths ?? {}), ...Object.values(spec.components?.schemas ?? {}))
     }
-    for (const d of ['bench/agentes', 'examples', 'test']) walk(join(__dirname, '..', d))
     let json = 0
     let ob = 0
-    const bad: string[] = []
-    for (const f of files) {
-      let v: unknown
-      try {
-        v = JSON.parse(readFileSync(f, 'utf8'))
-      } catch {
-        continue
-      }
-      if (typeof v !== 'object' || v === null || Array.isArray(v)) continue
-      const text = emitObDocument({ name: 'x', roots: [{ kind: 'doc', value: v as Record<string, unknown> }] })
+    const bad: number[] = []
+    values.forEach((v, i) => {
+      const text = emitObDocument({ name: 'x', roots: [{ kind: 'doc', value: v }] })
       const back = parseObDocument(text).roots[0]!.value
-      if (JSON.stringify(canonical(back)) !== JSON.stringify(canonical(v))) bad.push(f)
+      if (JSON.stringify(canonical(back)) !== JSON.stringify(canonical(v))) bad.push(i)
       json += JSON.stringify(v, null, 2).length
       ob += text.length
-    }
-    expect(files.length).toBeGreaterThan(40)
+    })
+    expect(values.length).toBeGreaterThan(20)
     expect(bad).toEqual([])
     expect(ob / json).toBeLessThan(0.8)
   })

@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { emitOpenBackend, parseOpenBackend, ObSyntaxError } from '@vvpost/open-backend/notation'
-import { fromOpenApi } from '@vvpost/open-backend/openapi'
-import { emptyOpenBackend, type OpenBackend } from '@vvpost/open-backend/model'
+import { emitOpenBackend, parseOpenBackend, ObSyntaxError } from '../src/notation'
+import { fromOpenApi } from '../src/openapi'
+import { emptyOpenBackend, type OpenBackend } from '../src/model'
 
 const ida = (ob: OpenBackend) => {
   const texto = emitOpenBackend(ob)
@@ -163,9 +163,8 @@ describe('Open Backend: notação', () => {
   })
 
   const specs = [
-    ...['loja', 'entregaja', 'transnorte'].map((n) => join(__dirname, '..', 'bench', 'agentes', 'baseline', 'openapi', `${n}.yaml`)),
-    join(__dirname, '..', '..', 'pl-unevie-backend', 'vvpost', 'openapi', 'unevie.json')
-  ].filter((f) => existsSync(f))
+    ...['loja', 'entregaja', 'transnorte'].map((n) => join(__dirname, 'fixtures', 'openapi', `${n}.yaml`))
+  ]
 
   it.each(specs)('OpenAPI real sem perda: %s', (arquivo) => {
     const doc = arquivo.endsWith('.json') ? JSON.parse(readFileSync(arquivo, 'utf8')) : parse(readFileSync(arquivo, 'utf8'))
@@ -175,65 +174,5 @@ describe('Open Backend: notação', () => {
     const json = JSON.stringify(doc)
     // Não é para ser maior que a spec original em JSON compacto.
     expect(texto.length).toBeLessThan(json.length)
-  })
-})
-
-describe('Open Backend: visão do catálogo do VVPost', () => {
-  it('o workspace do bench vira o contrato sem perda e sem valor de variável', async () => {
-    const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
-    const { fromCatalog } = await import('@vvpost/core/open-backend/catalog')
-    const ws = await loadWorkspace(join(__dirname, '..', 'bench', 'agentes', 'vvpost', 'api'))
-    const texto = ida(fromCatalog(ws, 'loja'))
-    expect(texto).toContain('connector loja-api "Loja API" base="{{LOJA_URL}}" auth=apiKey')
-    expect(texto).toContain('    body NovoPedido')
-    expect(texto).toContain('env homolog LOJA_URL LOJA_API_KEY*')
-    expect(texto).not.toContain('x-vvpost')
-    expect(texto).not.toContain('__REQUIRED_SECRET__')
-  })
-})
-
-describe('Open Backend: contrato do backend', () => {
-  it('o vvpost.backend.json vira objetos e tipos e volta sem perda', async () => {
-    const { fromBackend } = await import('@vvpost/core/open-backend/backend')
-    const ob = fromBackend(
-      {
-        kinds: { flag: { title: 'Feature flag', attributes: { type: 'object', properties: { padrao: { type: 'boolean' } } } } },
-        objects: {
-          table: { pedidos: { summary: 'Os pedidos', attributes: { detail: 'Pedido' }, source: [{ file: 'src/pedido.ts', line: 3 }], origin: 'extracted' } },
-          queue: { 'pedido-criado': { links: [{ rel: 'consome', to: 'table:pedidos' }], tags: ['eventos'], description: 'Fila do RabbitMQ.\nUm consumidor.' } },
-          flag: { Atividade: { attributes: { padrao: false }, status: 'planned', owner: 'time-app' } }
-        }
-      },
-      'loja'
-    )
-    expect(ob.objects.map((o) => `${o.kind}:${o.name}`)).toEqual(['flag:Atividade', 'queue:pedido-criado', 'table:pedidos'])
-    const texto = ida(ob)
-    expect(texto).toContain('table pedidos "Os pedidos" detail=Pedido origin=extracted @src/pedido.ts:3')
-  })
-})
-
-describe('contrato do backend no Open Backend', () => {
-  it('o exemplo da documentação vira o contrato, com strict na primeira linha e os campos do objeto de volta no lugar', async () => {
-    const { toBackend, fromBackend } = await import('@vvpost/core/open-backend/backend')
-    const texto = [
-      'openbackend 0 contrato strict=true',
-      'kind outbox "Outbox" {table: string, channel: string}',
-      'integration ViaCep "Endereço pelo CEP" status=deprecated tags=["cep"] connector->connector:viacep @src/Cep.cs:3',
-      'schedule relatorio-noturno expression="cron(0 3 * * ? *)" timezone=America/Sao_Paulo target=job:RelatorioDiario',
-      ''
-    ].join('\n')
-    const c = toBackend(parseOpenBackend(texto))
-    expect(c.strict).toBe(true)
-    expect(c.kinds?.['outbox']?.attributes).toMatchObject({ type: 'object', properties: { table: { type: 'string' }, channel: { type: 'string' } } })
-    expect(c.objects?.['integration']?.['ViaCep']).toEqual({
-      summary: 'Endereço pelo CEP',
-      links: [{ rel: 'connector', to: 'connector:viacep' }],
-      source: [{ file: 'src/Cep.cs', line: 3 }],
-      status: 'deprecated',
-      tags: ['cep']
-    })
-    expect(c.objects?.['schedule']?.['relatorio-noturno']?.attributes).toEqual({ expression: 'cron(0 3 * * ? *)', timezone: 'America/Sao_Paulo', target: 'job:RelatorioDiario' })
-    expect(toBackend(parseOpenBackend(emitOpenBackend(fromBackend(c, 'contrato'))))).toEqual(c)
-    expect(() => parseOpenBackend('openbackend 0 x @arquivo.cs\n')).toThrow(ObSyntaxError)
   })
 })

@@ -4,7 +4,7 @@
 
 Open Backend (`.obk`): o contrato técnico de um backend num texto de uma linha por objeto, que um diff mostra linha a
 linha e que a IA lê com menos tokens. O pacote não depende do VVPost nem de nenhuma biblioteca: o VVPost é um cliente
-dele (`packages/core/src/open-backend`).
+dele ([vvpost-community](https://github.com/victorverdoodt/vvpost-community), em `packages/core/src/open-backend`).
 
 | Módulo | O que faz |
 | --- | --- |
@@ -16,7 +16,7 @@ dele (`packages/core/src/open-backend`).
 | `i18n.ts` | Mensagens de erro em português; `setTranslator` troca o idioma |
 
 Exporta TypeScript direto: `@vvpost/open-backend` para o índice e `@vvpost/open-backend/<módulo>` para cada arquivo.
-Só importa ele mesmo (`test/core-boundary.test.ts` confere), o que deixa o pacote virar um repositório próprio.
+Só importa ele mesmo, nem o Node (`test/boundary.test.ts` confere), e por isso roda em qualquer runtime JavaScript.
 
 ## A notação (versão 0)
 
@@ -75,6 +75,18 @@ conhecido vira um filho por item, com a cabeça no singular (`nodes` → `node`)
 vira `<campo>: <tipo>`; objeto grande vira filho, e o resto vai na linha como `campo=valor`.
 `parseObDocument(emitObDocument(d))` devolve `d` (a ordem dos campos pode mudar).
 
+## Estado e instalação
+
+Versão 0.x: a notação ainda pode mudar antes da 1.0, enquanto a bancada de agentes a mede. O pacote ainda não está no
+npm; instale do git, preso a uma tag:
+
+```sh
+npm install github:victorverdoodt/open-backend#v0.1.0
+```
+
+Ele entrega TypeScript (sem etapa de build): use num bundler (Vite, esbuild) ou num runtime que lê `.ts`. No Vitest,
+acrescente `server.deps.inline: ['@vvpost/open-backend']`.
+
 ## Uso
 
 ```ts
@@ -92,3 +104,14 @@ tradutor: a chave é o texto em português, com `{variáveis}`.
 import { setTranslator } from '@vvpost/open-backend'
 setTranslator((chave, vars) => traduzir(chave, vars))
 ```
+
+## Desenvolvimento
+
+```sh
+npm ci
+npm run verify   # typecheck + testes
+```
+
+## Licença
+
+Apache-2.0.
