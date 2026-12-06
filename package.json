@@ -9,7 +9,15 @@
     "url": "git+https://github.com/victorverdoodt/open-backend.git"
   },
   "homepage": "https://github.com/victorverdoodt/open-backend#readme",
-  "keywords": ["openapi", "api", "backend", "contract", "notation", "json-schema", "llm"],
+  "keywords": [
+    "openapi",
+    "api",
+    "backend",
+    "contract",
+    "notation",
+    "json-schema",
+    "llm"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -24,10 +32,14 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "verify": "npm run typecheck && npm test"
+    "verify": "npm run typecheck && npm test",
+    "bench:tamanho": "node bench/tamanho.mjs",
+    "bench:formatos": "node bench/formatos.mjs"
   },
   "devDependencies": {
+    "@toon-format/toon": "^4.4.0",
     "@types/node": "^22.10.0",
+    "jiti": "^2.7.0",
     "typescript": "^6.0.3",
     "vitest": "^5.0.5",
     "yaml": "^2.8.1"
