@@ -1,0 +1,57 @@
+name: Release
+
+# Lança a versão sozinho: quando um merge na main muda a versão do package.json e a tag vX.Y.Z ainda não
+# existe, roda o verify e cria a tag e a GitHub Release no commit do merge. A tag sai do package.json, então
+# não tem como divergir dele, e ninguém empurra tag à mão. Nada é publicado no npm por aqui.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Criar a tag e a Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Versão do package.json
+        id: versao
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: A tag já existe?
+        id: existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.versao.outputs.version }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
+            echo "A tag v$VERSION já existe: nada a lançar."
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.existe.outputs.existe == 'false'
+        run: npm ci
+      - if: steps.existe.outputs.existe == 'false'
+        run: npm run verify
+      - name: Criar a tag e a Release
+        if: steps.existe.outputs.existe == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.versao.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+          echo "Tag e Release v$VERSION criadas em $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
