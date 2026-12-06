@@ -1,9 +1,15 @@
 {
   "name": "@vvpost/open-backend",
   "version": "0.1.0",
-  "private": true,
   "description": "Open Backend (.obk): o contrato técnico de um backend num texto de uma linha por objeto. Parser e gerador da notação, documento genérico, tipos sobre JSON Schema e conversão de OpenAPI. Sem dependências.",
   "license": "Apache-2.0",
+  "author": "Victor Verdoodt",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorverdoodt/open-backend.git"
+  },
+  "homepage": "https://github.com/victorverdoodt/open-backend#readme",
+  "keywords": ["openapi", "api", "backend", "contract", "notation", "json-schema", "llm"],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -16,6 +22,14 @@
     "node": ">=22.19"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.5",
+    "yaml": "^2.8.1"
   }
 }

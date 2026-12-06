@@ -4,7 +4,7 @@
 
 Open Backend (`.obk`): a backend's technical contract as text with one line per object, which a diff shows line by line
 and which AI reads with fewer tokens. The package depends neither on VVPost nor on any library: VVPost is one of its
-clients (`packages/core/src/open-backend`).
+clients ([vvpost-community](https://github.com/victorverdoodt/vvpost-community), in `packages/core/src/open-backend`).
 
 | Module | What it does |
 | --- | --- |
@@ -16,7 +16,7 @@ clients (`packages/core/src/open-backend`).
 | `i18n.ts` | Error messages in Portuguese; `setTranslator` changes the language |
 
 It exports TypeScript directly: `@vvpost/open-backend` for the index and `@vvpost/open-backend/<module>` for each file.
-It only imports itself (`test/core-boundary.test.ts` checks that), which lets the package become a repository of its own.
+It only imports itself, not even Node (`test/boundary.test.ts` checks that), so it runs in any JavaScript runtime.
 
 ## The notation (version 0)
 
@@ -75,6 +75,18 @@ known field becomes one child per item, with the head in the singular (`nodes` â
 `bodySchema` and `schema` becomes `<field>: <type>`; a large object becomes a child, and the rest goes on the line as
 `field=value`. `parseObDocument(emitObDocument(d))` returns `d` (field order may change).
 
+## Status and install
+
+Version 0.x: the notation may still change before 1.0, while the agent benchmark measures it. The package isn't on npm
+yet; install it from git, pinned to a tag:
+
+```sh
+npm install github:victorverdoodt/open-backend#v0.1.0
+```
+
+It ships TypeScript (no build step): use it from a bundler (Vite, esbuild) or a runtime that reads `.ts`. In Vitest, add
+`server.deps.inline: ['@vvpost/open-backend']`.
+
 ## Usage
 
 ```ts
@@ -92,3 +104,14 @@ translator: the key is the Portuguese text, with `{variables}`.
 import { setTranslator } from '@vvpost/open-backend'
 setTranslator((key, vars) => translate(key, vars))
 ```
+
+## Development
+
+```sh
+npm ci
+npm run verify   # typecheck + tests
+```
+
+## License
+
+Apache-2.0.

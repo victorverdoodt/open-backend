@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { emitType, parseType, type JsonSchema } from '@vvpost/open-backend/types'
+import { emitType, parseType, type JsonSchema } from '../src/types'
 
 /** Os $ref do OpenAPI viram citações do VVPost, como no contrato. */
 const cite = (v: unknown): unknown =>
@@ -97,12 +97,9 @@ describe('Open Backend: tipos', () => {
     for (const c of casos) roundTrip(c)
   })
 
-  it('ida e volta sem perda em todos os schemas do OpenAPI da Unevie e da Loja', () => {
+  it('ida e volta sem perda em todos os schemas dos OpenAPI de exemplo', () => {
     const specs = [
-      // A spec do Une Vie só existe com o backend ao lado (máquina de quem desenvolve); no CI, só as do bench.
-      ...[join(__dirname, '../../pl-unevie-backend/vvpost/openapi/unevie.json')].filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8'))),
-      ...['loja', 'entregaja', 'transnorte'].map((n) => parse(readFileSync(join(__dirname, `../bench/agentes/baseline/openapi/${n}.yaml`), 'utf8'))),
-      parse(readFileSync(join(__dirname, '../bench/agentes/baseline/openapi/loja.yaml'), 'utf8'))
+      ...['loja', 'entregaja', 'transnorte'].map((n) => parse(readFileSync(join(__dirname, `fixtures/openapi/${n}.yaml`), 'utf8')))
     ].filter(Boolean)
     let n = 0
     for (const spec of specs) for (const s of Object.values(spec.components?.schemas ?? {})) (roundTrip(cite(s) as JsonSchema), n++)
